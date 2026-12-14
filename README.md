@@ -42,6 +42,17 @@ tools/          health / lint / build_graph
 - [ ] v0.4：`query` — 基于 Wiki 的问答，回答带溯源链接
 - [ ] v0.5：图谱导出与 Obsidian 集成
 
+## 快速开始
+
+```bash
+pip install -e .
+ryan-wiki init my-vault        # 创建 raw/ + wiki/ 骨架
+ryan-wiki ingest 文章.md --vault my-vault   # 原件入库（哈希去重）
+ryan-wiki lint --vault my-vault             # 检查断链
+```
+
+架构草案见 [docs/architecture.md](docs/architecture.md)。
+
 ## 许可证
 
-待定。
+[MIT](LICENSE)
