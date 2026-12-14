@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .compile import compile_vault
 from .vault import ingest, init_vault, lint
 
 
@@ -24,6 +25,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_compile = sub.add_parser("compile", help="把 raw/ 原件编译成 wiki/ 页面（v0.2）")
     p_compile.add_argument("--vault", default=".", help="知识库目录，默认当前目录")
+    p_compile.add_argument("--provider", default="openrouter",
+                           choices=["openrouter", "ollama", "mock"],
+                           help="模型来源：云端 OpenRouter / 本地 Ollama / 离线 mock")
+    p_compile.add_argument("--model", help="模型 ID，默认按 provider 取（或环境变量 RYAN_WIKI_MODEL）")
+    p_compile.add_argument("--base-url", help="OpenAI 兼容接口地址（或环境变量 RYAN_WIKI_BASE_URL）")
+    p_compile.add_argument("--force", action="store_true", help="忽略哈希，全部重编")
+    p_compile.add_argument("--limit", type=int, help="本次最多编译几篇")
 
     p_lint = sub.add_parser("lint", help="检查 wiki/ 断链等健康问题")
     p_lint.add_argument("--vault", default=".", help="知识库目录，默认当前目录")
@@ -68,12 +76,28 @@ def main(argv: list[str] | None = None) -> int:
         print("健康：未发现断链。")
         return 0
 
-    if args.command in {"compile", "query"}:
-        print(f"`{args.command}` 还在路线图上，尚未实现。")
+    if args.command == "compile":
+        try:
+            results = compile_vault(
+                Path(args.vault), provider=args.provider, model=args.model,
+                base_url=args.base_url, force=args.force, limit=args.limit,
+            )
+        except (ValueError, RuntimeError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        for r in results:
+            print(f"已编译：{r.source.name} -> {r.page}" if r.page
+                  else f"跳过：{r.source.name}（{r.reason}）")
+        if not results:
+            print("raw/ 里没有原件，先 ingest 一篇再 compile。")
         return 0
 
-    return 0
+    if args.command == "query":
+        print("`query` 还在路线图上，尚未实现。")
+        return 0
+
+   return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+   raise SystemExit(main())
